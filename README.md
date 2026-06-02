@@ -63,20 +63,34 @@ The backend is built on **Clean Architecture** with three clearly separated laye
 
 ```
 ├── Api              → HTTP layer: controllers, middleware, authentication, request/response
+├── Application      → Use cases: MediatR commands/queries, DTOs, validation (FluentValidation)
 ├── Core             → Business logic: domain entities, interfaces, use cases, domain rules
 └── Infrastructure   → Implementation: EF Core, providers, encryption, external services
 ```
 
-**Principles applied throughout:**
-- All dependencies point inward — Infrastructure depends on Core, never the reverse
-- Domain logic is completely isolated from infrastructure concerns
-- Every component has a single, well-defined responsibility
-- Fully testable at every layer with no infrastructure coupling
+**Layer responsibilities:**
 
-**Domain-Driven Design** governs the Core layer:
+| Layer | Responsibility |
+|-------|----------------|
+| **Api** | HTTP routing, middleware, authentication — no business logic |
+| **Application** | Orchestrates use cases via MediatR — commands, queries, handlers, DTOs |
+| **Domain** | Pure business logic — entities, value objects, aggregates — no external dependencies |
+| **Infrastructure** | Implements interfaces defined in Domain/Application — EF Core, Redis, email, file storage |
+
+**Principles applied throughout:**
+- All dependencies point inward — Infrastructure depends on Application/Domain, never the reverse
+- Application layer orchestrates use cases via MediatR — keeping Domain completely decoupled from infrastructure
+- Domain logic is completely isolated from infrastructure concerns
+
+**Domain-Driven Design** governs the Domain layer:
 - Aggregates own and enforce their invariants
 - Domain entities encapsulate business rules at the model level
 - No anemic domain models — behavior lives with the data
+
+**CQRS with MediatR** drives the Application layer:
+- Commands for write operations (CreateOrderCommand, FulfillVoucherCommand)
+- Queries for read operations (GetWalletBalanceQuery, GetOrderStatusQuery)
+- Pipeline behaviors for cross-cutting concerns (validation, logging, transaction handling)
 
 ---
 
@@ -95,6 +109,12 @@ The most complex component of the platform. Handles order routing and fulfillmen
 | **Concurrency throttling** | Max simultaneous requests per provider enforced via SemaphoreSlim |
 | **Idempotency** | Every fulfillment attempt recorded — duplicate fulfillment impossible by design |
 | **Auto-recovery** | Suspended providers recover automatically — zero manual intervention |
+
+**Idempotency implementation detail:**
+- Hybrid approach: Redis (primary, 24h TTL) + PostgreSQL (fallback if Redis unavailable)
+- Idempotency key written before execution begins
+- On retry, cached response returned without reprocessing
+- Response body stored, not just a flag — ensures correct response on partial failures
 
 The engine is entirely custom-built — no third-party resilience libraries.
 
@@ -206,9 +226,11 @@ Built with **React + TypeScript (Vite)**:
 |---|---|
 | Backend framework | ASP.NET Core 8 |
 | Language | C# |
-| Architecture pattern | Clean Architecture + Domain-Driven Design |
+| Architecture pattern | Clean Architecture + Domain-Driven Design + CQRS |
+| Mediator | MediatR |
 | ORM | Entity Framework Core |
 | Database | PostgreSQL |
+| Caching | Redis |
 | Frontend framework | React + TypeScript (Vite) |
 | Authentication | JWT + OTP + API Key |
 | Encryption | AES-GCM |
