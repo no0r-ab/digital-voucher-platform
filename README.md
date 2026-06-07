@@ -62,35 +62,29 @@ The result: a fully production-ready platform covering everything from a consume
 The backend is built on **Clean Architecture** with three clearly separated layers:
 
 ```
-├── Api              → HTTP layer: controllers, middleware, authentication, request/response
-├── Application      → Use cases: MediatR commands/queries, DTOs, validation (FluentValidation)
-├── Core             → Business logic: domain entities, interfaces, use cases, domain rules
-└── Infrastructure   → Implementation: EF Core, providers, encryption, external services
+├── Api            → HTTP layer: controllers, middleware, authentication, request/response
+├── Core           → Business logic: domain entities, service interfaces, domain rules
+└── Infrastructure → Implementation: EF Core, providers, encryption, external services
 ```
 
 **Layer responsibilities:**
 
 | Layer | Responsibility |
-|-------|----------------|
+|---|---|
 | **Api** | HTTP routing, middleware, authentication — no business logic |
-| **Application** | Orchestrates use cases via MediatR — commands, queries, handlers, DTOs |
-| **Domain** | Pure business logic — entities, value objects, aggregates — no external dependencies |
-| **Infrastructure** | Implements interfaces defined in Domain/Application — EF Core, Redis, email, file storage |
+| **Core** | Domain entities, service interfaces, business rules — no external dependencies |
+| **Infrastructure** | Implements interfaces defined in Core — EF Core, PostgreSQL, encryption, Azure Key Vault, external providers |
 
 **Principles applied throughout:**
-- All dependencies point inward — Infrastructure depends on Application/Domain, never the reverse
-- Application layer orchestrates use cases via MediatR — keeping Domain completely decoupled from infrastructure
+- All dependencies point inward — Infrastructure depends on Core, never the reverse
 - Domain logic is completely isolated from infrastructure concerns
+- Every component has a single, well-defined responsibility
+- Fully testable at every layer with no infrastructure coupling
 
-**Domain-Driven Design** governs the Domain layer:
+**Domain-Driven Design** governs the Core layer:
 - Aggregates own and enforce their invariants
 - Domain entities encapsulate business rules at the model level
 - No anemic domain models — behavior lives with the data
-
-**CQRS with MediatR** drives the Application layer:
-- Commands for write operations (CreateOrderCommand, FulfillVoucherCommand)
-- Queries for read operations (GetWalletBalanceQuery, GetOrderStatusQuery)
-- Pipeline behaviors for cross-cutting concerns (validation, logging, transaction handling)
 
 ---
 
@@ -214,6 +208,7 @@ Built with **React + TypeScript (Vite)**:
 | Containerization | Docker — backend and frontend fully containerized |
 | Secrets | Azure Key Vault — environment-agnostic secrets management |
 | Database | PostgreSQL via EF Core with code-first migrations |
+| Caching | Redis — idempotency primary store |
 | API documentation | Swagger / OpenAPI |
 | Version control | Git |
 | Project management | Jira |
@@ -226,8 +221,7 @@ Built with **React + TypeScript (Vite)**:
 |---|---|
 | Backend framework | ASP.NET Core 8 |
 | Language | C# |
-| Architecture pattern | Clean Architecture + Domain-Driven Design + CQRS |
-| Mediator | MediatR |
+| Architecture pattern | Clean Architecture + Domain-Driven Design |
 | ORM | Entity Framework Core |
 | Database | PostgreSQL |
 | Caching | Redis |
@@ -236,7 +230,6 @@ Built with **React + TypeScript (Vite)**:
 | Encryption | AES-GCM |
 | Containerization | Docker |
 | Secrets management | Azure Key Vault |
-| Reporting | DevExpress |
 | API style | RESTful APIs |
 | API docs | Swagger |
 
